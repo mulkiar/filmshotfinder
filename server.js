@@ -20,7 +20,7 @@ const client = new BedrockRuntimeClient({
 console.log(process.env.AWS_REGION)
 
 // Endpoint health
-app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/health-check', (_req, res) => res.json({ ok: true }));
 
 // Endpoint utama: identifikasi film dari screenshot
 app.post('/identify', upload.single('image'), async (req, res) => {
