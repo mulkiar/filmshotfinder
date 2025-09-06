@@ -1,0 +1,83 @@
+<!doctype html>
+<html>
+  <head>
+        <!-- Other tags -->
+        <meta name="dicoding:email" content="mulki2786@gmail.com">
+        <!-- Other tags -->
+    </head>
+<head>
+  <meta charset="utf-8" />
+  <title>FilmShot Finder 🎬</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    header { display:flex; gap:12px; align-items:center; }
+    .card { border:1px solid #ddd; border-radius:12px; padding:16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .row { display:flex; gap:16px; align-items:center; }
+    #preview { max-width:100%; border-radius:10px; border:1px solid #eee; }
+    button { padding:10px 14px; border-radius:10px; border:1px solid #ddd; cursor:pointer; }
+    .muted { color:#666; }
+    code { background:#f6f6f6; padding:2px 6px; border-radius:6px; }
+    .cand { padding:12px; border:1px solid #eee; border-radius:10px; margin:8px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎬 FilmShot Finder</h1>
+  </header>
+
+  <div class="card">
+    <p>Upload satu <b>screenshot adegan</b>, lalu AI akan menebak judul film.</p>
+    <input id="file" type="file" accept="image/*" />
+    <button id="btn">Identify Movie</button>
+    <span class="muted">Format: JPG/PNG/WebP, &lt; 8MB.</span>
+    <div style="margin-top:12px;">
+      <img id="preview" alt="preview" />
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h3>Hasil</h3>
+    <div id="result" class="muted">Belum ada hasil.</div>
+  </div>
+
+  <script>
+    const fileEl = document.getElementById('file');
+    const btn = document.getElementById('btn');
+    const preview = document.getElementById('preview');
+    const result = document.getElementById('result');
+
+    fileEl.addEventListener('change', () => {
+      const f = fileEl.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = e => preview.src = e.target.result;
+      reader.readAsDataURL(f);
+    });
+
+    btn.onclick = async () => {
+      const f = fileEl.files[0];
+      if (!f) { alert('Pilih gambar dulu.'); return; }
+
+      result.textContent = 'Memproses...';
+      const fd = new FormData();
+      fd.append('image', f);
+
+      const res = await fetch('/identify', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (data.candidates && data.candidates.length) {
+        result.innerHTML = data.candidates.map(c => `
+          <div class="cand">
+            <div><b>${c.title || 'Unknown'}</b> ${c.year ? '('+c.year+')' : ''}</div>
+            <div>Confidence: ${typeof c.confidence === 'number' ? c.confidence.toFixed(2) : 'n/a'}</div>
+            <div class="muted">${c.evidence || ''}</div>
+          </div>
+        `).join('') + (data.notes ? `<p class="muted">${data.notes}</p>` : '');
+      } else {
+        result.textContent = data.raw || 'Tidak menemukan kandidat.';
+      }
+    };
+  </script>
+</body>
+</html>
